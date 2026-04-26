@@ -1,0 +1,31 @@
+import { SyncService } from '../../src/sync/sync.service'
+import { BalanceService } from '../../src/balance/balance.service'
+import { BalanceEntity } from '../../src/balance/balance.entity'
+import { HcmAdapter } from '../../src/hcm/hcm.adapter'
+
+describe('SyncService reconcile branches', () => {
+  let svc: any
+  it('handles mixed outcomes across two balances', async () => {
+    const balanceItems = [
+      { employeeId: 'e1', locationId: 'l1', balance: 5, version: 1, lastSyncedAt: null } as BalanceEntity,
+      { employeeId: 'e2', locationId: 'l2', balance: 5, version: 1, lastSyncedAt: null } as BalanceEntity,
+    ]
+    const balanceRepo: any = { find: jest.fn().mockResolvedValue(balanceItems) }
+    const balanceService: any = { applyHcmBalanceUpdate: jest.fn() }
+    const hcmAdapter: any = {
+      getBalance: jest.fn().mockImplementation((e: string, l: string) => {
+        if (e === 'e1') return Promise.resolve({ balance: 7, version: 2, lastSyncedAt: 't' })
+        return Promise.reject(new Error('timeout'))
+      })
+    }
+
+    svc = new SyncService(balanceService, balanceRepo, hcmAdapter)
+    try {
+      await (svc as any).reconcileAll()
+    } finally {
+      (svc as any).onModuleDestroy?.()
+    }
+    expect(balanceService.applyHcmBalanceUpdate).toHaveBeenCalledWith('e1', 'l1', 7, 2, 't')
+    expect((balanceService.applyHcmBalanceUpdate as any).mock.calls.length).toBe(1)
+  })
+})

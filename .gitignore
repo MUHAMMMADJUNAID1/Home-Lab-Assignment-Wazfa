@@ -1,0 +1,13 @@
+# Node modules
+node_modules/
+
+# TypeScript build artifacts
+dist/
+Muhammad Junaid
+Muhammad-Junaid-Portfolio
+
+# Local env files (do not commit)
+.env
+
+# OS files
+.DS_Store
